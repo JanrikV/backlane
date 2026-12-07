@@ -9,6 +9,33 @@ The Tools → Job queue screen shows the latest 50 jobs without exposing payload
 
 Test your handlers and hosting environment before deploying to production.
 
+## Install
+
+```sh
+composer require janrikv/backlane
+wp plugin activate backlane
+```
+
+The package type is `wordpress-plugin`, so [composer/installers](https://github.com/composer/installers)
+places it in the plugins directory. Bedrock and similar setups include it already.
+On a standard WordPress install, add it once to your project's `composer.json`:
+
+```sh
+composer require composer/installers
+```
+
+```json
+"extra": {
+    "installer-paths": {
+        "wp-content/plugins/{$name}/": ["type:wordpress-plugin"]
+    }
+}
+```
+
+Without Composer, download `backlane-x.y.z.zip` from the
+[latest release](https://github.com/JanrikV/backlane/releases/latest) and upload it
+through Plugins → Add New → Upload Plugin.
+
 ## Multisite
 
 On multisite, activate separately on each site. Network activation is deliberately
