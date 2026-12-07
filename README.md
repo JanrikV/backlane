@@ -1,4 +1,6 @@
-# Backlane
+<p align="center">
+  <img src="https://raw.githubusercontent.com/JanrikV/backlane/main/.github/backlane-logo.svg" alt="Backlane" width="320">
+</p>
 
 A Laravel-style background job queue for WordPress. PHP **8.3+**, WordPress
 **6.8+**, and MySQL **8.0+** or MariaDB **10.6+** with InnoDB are required.
