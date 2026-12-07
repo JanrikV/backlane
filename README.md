@@ -173,69 +173,6 @@ If a handler genuinely needs longer, use CLI with a longer `--lease`. There is n
 lease heartbeat, hard execution timeout, enqueue deduplication, cancellation,
 priority scheduling or built-in recurring-job API.
 
-## Storage and security
-
-- One InnoDB table per site: `{prefix}backlane_jobs`.
-- Separate indexes cover due claims, expired leases, retention and claim tokens.
-- Payloads are JSON, never PHP serialization or executable class names.
-- Job handlers must be explicitly registered in PHP.
-- SQL values and identifiers are prepared with `wpdb`.
-- The admin view requires `manage_options` and escapes displayed values.
-- There are no public REST, AJAX or loopback execution endpoints.
-- The admin view is read-only, so it has no state-changing form or nonce.
-- Terminal jobs, including their payloads, are retained for 30 days. Daily cleanup
-  deletes up to 10,000 rows in batches of 500; very high-volume sites need more
-  frequent cleanup runs.
-  Failed jobs older than retention are deleted too; inspect them before that point.
-- Pending and running jobs are not deleted by retention. Monitor queue growth.
-- Deactivation removes cron events but keeps data. Uninstall also keeps data.
-  Deliberate manual table removal is required after you have backed up or exported
-  anything you want to preserve.
-
-Payloads are **not encrypted**. WordPress database administrators, backups and
-database-level query logs can expose them. Do not put secrets in the queue.
-Handlers run as application code, not as the user who enqueued the job. Perform
-any necessary authorization and payload validation in the application layer.
-No third-party security audit has been performed.
-
-## Development
-
-```sh
-composer install
-composer validate --strict
-composer audit
-composer check
-```
-
-The lockfile pins development dependencies. `composer check` runs PHPUnit,
-PHPStan at level 8, and PSR-12 checks. Runtime code uses a small local autoloader,
-so development packages and Composer's autoloader are not shipped in the archive.
-
-Integration tests require a **disposable**, installed WordPress site with Backlane
-active. The script truncates that site's queue table:
-
-```sh
-BACKLANE_TESTS=1 BACKLANE_WP_ROOT=/path/to/disposable/wordpress php tests/Integration/run.php
-```
-
-The integration suite checks the actual schema and SQL, due ordering, delays,
-attempt budgets, stale-owner protection, recovery, failure handling, safe payload
-storage, admin authorization and escaping, retention, activation lifecycle and
-four concurrent PHP claim processes.
-CI runs unit/static/style checks on PHP 8.3, 8.4 and 8.5 and MySQL 8.4 integration tests
-against WordPress 6.8 and the latest release. MariaDB compatibility still requires
-an environment-specific integration run.
-
-For a repeatable 1,000-job no-op throughput check on the same disposable site:
-
-```sh
-BACKLANE_TESTS=1 BACKLANE_WP_ROOT=/path/to/disposable/wordpress php tools/benchmark.php
-```
-
-This reports enqueue time, processing time and peak memory, then deletes only its
-own uniquely named fixture queue. Results depend on the database, storage,
-WordPress plugins and handler workload; they are not production capacity promises.
-
 ## Alternatives
 
 If you need a mature, broadly deployed queue with a richer administration interface,
