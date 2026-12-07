@@ -1,0 +1,74 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, mysqli, zip
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer validate --strict
+      - run: composer audit
+      - run: composer check
+      - run: php tools/build.php
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.4'
+        with:
+          name: backlane-plugin
+          path: build/backlane-*.zip
+
+  integration:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        wordpress: ['6.8', 'latest']
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: backlane_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      BACKLANE_TESTS: '1'
+      BACKLANE_WP_ROOT: /tmp/backlane-wordpress
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring, zip
+          tools: wp-cli
+          coverage: none
+      - run: wp core download --path="$BACKLANE_WP_ROOT" --version="${{ matrix.wordpress }}"
+      - run: >-
+          wp config create --path="$BACKLANE_WP_ROOT" --dbname=backlane_test
+          --dbuser=root --dbpass=root --dbhost=127.0.0.1:3306
+      - run: >-
+          wp core install --path="$BACKLANE_WP_ROOT" --url=http://backlane.test
+          --title=Backlane --admin_user=admin --admin_password=test-only-password
+          --admin_email=admin@example.org --skip-email
+      - run: php tools/build.php
+      - run: wp plugin install build/backlane-*.zip --activate --path="$BACKLANE_WP_ROOT"
+      - run: php tests/Integration/run.php

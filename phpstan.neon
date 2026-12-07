@@ -1,0 +1,11 @@
+parameters:
+    level: 8
+    dynamicConstantNames:
+        - ABSPATH
+    paths:
+        - src
+        - functions.php
+    scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
+        - tests/phpstan-cli.stub
+    tmpDir: .phpstan
